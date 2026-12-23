@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Math board</title>
+<meta name="description" content="A free whiteboard for teaching math online: rough shapes become exact, 3D solids with cuts, PDFs, graphs and higher math. უფასო დაფა მათემატიკის ონლაინ გაკვეთილებისთვის.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Math board · მათემატიკის დაფა">
+<meta property="og:description" content="A free whiteboard for math lessons. უფასო დაფა მათემატიკის გაკვეთილებისთვის.">
+<meta property="og:url" content="https://mathboards.github.io/">
+<meta property="og:image" content="https://mathboards.github.io/site/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="site/icon.svg" type="image/svg+xml">
+<link rel="icon" href="site/icon.png" type="image/png" sizes="64x64">
+<link rel="apple-touch-icon" href="site/icon-180.png">
+<script src="site/home.js"></script>
+<script>
+// Someone new starts at the front page, whose button opens ?board. Anyone who has
+// used the board in this browser comes straight here, as always.
+try {
+  if (new URLSearchParams(location.search).has('board')) history.replaceState(null, '', location.pathname + location.hash);
+  else if (!Object.keys(localStorage).some(key => key.startsWith('mathboard'))) {
+    self.leaving = true; document.documentElement.style.visibility = 'hidden'; location.replace(self.oldAddress ? `${HOME}welcome/` : 'welcome/');
+  }
+} catch { /* the browser allows no storage: stay on the board, which explains it */ }
+</script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<header id="top">
+  <h1 class="unseen" data-t="appName">Math board</h1>
+  <button id="lessonsBtn" data-t="lessons">Lessons</button>
+  <input id="lessonName" type="text" maxlength="120" autocomplete="off" data-tip="lessonName">
+  <p id="saveState" aria-live="polite"></p>
+  <button id="backupBtn" data-t="backupShort" data-tip="backup">Back up</button>
+  <button id="pdfBtn" data-t="savePdf" data-tip="savePdfTip">Save PDF</button>
+  <button id="solidBtn" data-tip="solid">3D</button>
+  <button id="higherBtn" data-t="higherShort" data-tip="higher">Higher math</button>
+  <button id="kitBtn" popovertarget="kitMenu" data-t="geometry">Geometry</button>
+  <button id="addFile" data-t="addFile" data-tip="addFileTip">Add file</button><input id="anyFile" type="file" accept=".pdf,application/pdf,image/*" multiple hidden>
+  <button id="paperBtn" popovertarget="paperBox" data-t="paper">Paper</button>
+  <div class="group">
+    <button id="zoomOut" class="icon" data-tip="zoomOut">−</button>
+    <button id="fit" data-tip="fit"><span id="zoom">100%</span></button>
+    <button id="zoomIn" class="icon" data-tip="zoomIn">+</button>
+  </div>
+  <button id="settingsBtn" data-t="settings">Settings</button>
+  <button id="lang">ქართული</button>
+  <button id="hide" data-t="hideShort" data-tip="hide">Hide</button>
+</header>
+<p id="alarm" role="alert" hidden><span id="alarmText"></span> <button id="alarmBackup" data-t="backupNow">Back up this lesson</button></p>
+<p id="notice" role="status" hidden></p>
+<nav id="rail">
+  <div id="tools"></div>
+  <div id="colours"></div>
+  <div id="widths"></div>
+  <div id="history">
+    <button id="undo" class="icon" data-tip="undo"><svg viewBox="0 0 24 24"><path d="M9 5 4 10l5 5M4 10h10a6 6 0 0 1 0 12h-3"/></svg></button>
+    <button id="redo" class="icon" data-tip="redo"><svg viewBox="0 0 24 24"><path d="m15 5 5 5-5 5M20 10H10a6 6 0 0 0 0 12h3"/></svg></button>
+  </div>
+  <a id="guideLink" class="icon" href="guide/" target="_blank" rel="noopener" data-tip="guide">?</a>
+</nav>
+<main id="board"><canvas id="base"></canvas><canvas id="live"></canvas><canvas id="kit" hidden></canvas><div id="opts" class="float" role="group" hidden></div><div id="guess" class="float" role="group" hidden></div><div id="pickBar" class="float" role="group" hidden></div><textarea id="typing" spellcheck="false" hidden></textarea><div id="symbols" class="float" role="group" hidden></div><div id="kitBar" class="float" role="group" hidden></div><div id="axesBox" class="float" role="group" hidden></div><button id="show" data-tip="show" hidden><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></main>
+<footer id="strip">
+  <div id="thumbs"></div>
+  <div class="group">
+    <button id="moveLeft" class="icon" data-tip="moveLeft"><svg viewBox="0 0 24 24"><path d="M20 12H5m6-6-6 6 6 6"/></svg></button>
+    <button id="moveRight" class="icon" data-tip="moveRight"><svg viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></button>
+    <button id="copyPage" data-t="copyPage">Copy page</button>
+    <button id="deletePage" data-t="deletePage">Delete page</button>
+    <button id="addPage" class="main" data-t="addPage">Add page</button>
+  </div>
+</footer>
+<aside id="solidPanel" hidden>
+  <div class="line"><select id="solidKind" data-tip="solid"></select><span class="group"><button id="solidWide" class="icon" data-tip="solidWide"><svg viewBox="0 0 24 24"><path d="M4 12h16M8 8l-4 4 4 4M16 8l4 4-4 4"/></svg></button><button id="solidClose" data-t="close">Close</button></span></div>
+  <div id="solidInputs" class="row"></div>
+  <div id="solidStage"><canvas id="solidCanvas"></canvas></div>
+  <p id="solidNumbers" hidden></p>
+  <div id="solidPicked" class="row"></div>
+  <div class="row"><button id="viewTurned" data-t="viewTurned">Turned</button><button id="viewFront" data-t="viewFront">Front</button><button id="viewTop" data-t="viewTop">Top</button><button id="viewTextbook" data-t="viewTextbook">Textbook</button></div>
+  <div id="cutRow" class="row" hidden><label id="cutSlide" for="cutApart"><span data-t="cutApart">Pull apart</span><input id="cutApart" type="range" min="0" max="1" step="0.01"></label><button id="cutUpper" data-t="cutUpper">Hide upper</button><button id="cutLower" data-t="cutLower">Hide lower</button><button id="cutLook" data-t="cutLook">Look at the cut</button><button id="cutRemove" data-t="cutRemove">Remove cut</button></div>
+  <div class="row"><button id="solidPut" class="main" data-t="solidPut">Put on the page</button><button id="solidUpdate" data-t="solidUpdate">Update the drawing</button></div>
+  <div class="row"><button id="solidCut" data-t="solidCut">Cut</button><button id="solidHeight" data-t="solidHeight">Height</button><button id="solidRadius" data-t="radius">Radius</button><button id="solidSlant" data-t="solidSlant">Slant height</button><button id="solidSizes" data-t="solidSizes">Show sizes</button><button id="solidUndo" data-t="undo">Undo</button><button id="solidClear" data-t="solidClear">Remove lines</button></div>
+</aside>
+<aside id="higherPanel" hidden></aside>
+<div id="kitMenu" popover></div>
+<div id="paperBox" popover>
+  <h2 data-t="background">Background</h2>
+  <div class="row"><div id="bgs" class="row"></div><input id="bg" type="color" data-tip="background"></div>
+  <h2 data-t="paperStyle">Pattern</h2>
+  <div id="styles" class="row"></div>
+  <label for="gap"><span data-t="gap">Spacing</span> <output id="gapOut"></output></label>
+  <input id="gap" type="range" min="20" max="120" step="5">
+  <label class="line" for="gridColour"><span data-t="gridColour">Pattern colour</span><input id="gridColour" type="color"></label>
+  <button id="allPages" data-t="allPages">Use on all pages</button>
+</div>
+<dialog id="settings">
+  <div class="head"><h2 data-t="settings">Settings</h2><button id="closeSettings" data-t="close">Close</button></div>
+  <div class="cols">
+    <section><h3 data-t="themes">Themes</h3><div id="themes"></div>
+      <form id="themeForm"><label for="themeName" data-t="themeName">Name of the new theme</label><input id="themeName" type="text" maxlength="40" required><button data-t="saveTheme">Save my settings as a theme</button></form></section>
+    <section><h3 data-t="appearance">Look of the app</h3>
+      <label class="line" for="frame"><span data-t="frameColour">Frame colour</span><input id="frame" type="color"></label>
+      <label class="line" for="accent"><span data-t="accentColour">Highlight colour</span><input id="accent" type="color"></label>
+      <div class="line"><span data-t="toolSide">Tools on the</span><span class="group"><button id="sideLeft" data-t="left">Left</button><button id="sideRight" data-t="sideRight">Right</button></span></div></section>
+    <section><h3 data-t="quickColours">Quick colours</h3><div id="colourRows"></div></section>
+    <section><h3 data-t="lineWidths">Line widths</h3><div id="widthRows"></div>
+      <label class="line" for="pressure"><span data-t="inkPressure">Line gets thicker when I press harder</span><input id="pressure" type="checkbox"></label></section>
+    <section><h3 data-t="shapePen">Shape pen</h3><p data-t="easeName">Turn into exact shapes</p><div id="eases" class="row"></div>
+      <label class="line" for="hold"><span data-t="holdPen">With the normal pen, hold still at the end of a line to straighten it</span><input id="hold" type="checkbox"></label></section>
+    <section><h3 data-t="toolOrder">Tool order</h3><div id="orderRows"></div></section>
+    <section><h3 data-t="keys">Keys</h3><p data-t="keysHelp">Press a button here, then press the new key.</p><div id="keyRows"></div><p id="keyNote" class="warn" role="alert"></p><p data-t="fixedKeys"></p></section>
+  </div>
+  <div class="foot"><button id="reset" data-t="reset">Reset settings</button><span data-t="resetNote">Your own themes stay.</span></div>
+</dialog>
+<dialog id="pdfPages">
+  <div class="head"><h2 data-t="choosePages">Choose the pages you need</h2><button id="pdfCancel" data-t="cancel">Cancel</button></div>
+  <div class="bar"><strong id="pdfName"></strong><label for="pdfRange" data-t="pageNumbers">Page numbers, for example 1-5, 8</label><input id="pdfRange" type="text" autocomplete="off"><button id="pdfAll" data-t="chooseAll">All</button><button id="pdfNone" data-t="chooseNone">None</button></div>
+  <div id="pdfGrid"></div>
+  <div class="foot"><button id="pdfAdd" class="main"></button></div>
+</dialog>
+<dialog id="pdfSave">
+  <div class="head"><h2 data-t="savePdfTip">Save the lesson as a PDF</h2></div>
+  <div class="body">
+    <label for="saveRange" data-t="pageNumbers">Page numbers, for example 1-5, 8</label>
+    <div class="row"><input id="saveRange" type="text" autocomplete="off"><button id="saveAll" data-t="chooseAll">All</button><button id="saveThis" data-t="thisPage">This page</button></div>
+    <div class="row"><button id="saveBest" data-t="bestQuality">Best quality</button><button id="saveSmall" data-t="smallFile">Small file</button></div>
+    <label id="saveWhiteLine" class="line" for="saveWhite"><span data-t="whitePaper">Print dark pages on white paper</span><input id="saveWhite" type="checkbox" checked></label>
+    <progress id="saveBar" max="1" hidden></progress><p id="saveNote" role="status"></p>
+  </div>
+  <div class="foot"><button id="saveCancel" data-t="close">Close</button><button id="saveGo" class="main"></button></div>
+</dialog>
+<dialog id="lessons">
+  <div class="head"><h2 data-t="lessons">Lessons</h2><button id="closeLessons" data-t="close">Close</button></div>
+  <div class="bar"><button id="newLesson" class="main" data-t="newLesson">New lesson</button><button id="openBackup" data-t="openBackup">Open backup</button><button id="backupAll" data-t="backupAll">Back up all lessons</button><input id="backupFile" type="file" accept=".mathboard,.json,application/json" hidden></div>
+  <p id="lessonNote" class="warn" role="status"></p>
+  <div class="bar"><input id="find" type="search" autocomplete="off" data-hint="findLesson"></div>
+  <div id="lessonRows"></div>
+  <details id="deletedBox"><summary data-t="deletedLessons">Recently deleted</summary><p data-t="deletedHelp">Kept for 30 days.</p><div id="deletedRows"></div></details>
+  <div class="foot"><span id="safety"></span><span data-t="backupHelp">Backup files go to your Downloads folder.</span></div>
+</dialog>
+<dialog id="moveBox"><h2 id="moveTitle"></h2><p id="moveText" aria-live="polite"></p><p id="moveLink"><a href=""></a></p><div class="row"><button id="moveGo" class="main"></button><button id="moveClose"></button></div></dialog>
+<dialog id="otherTab"><h2 data-t="otherTab">The board is open in another tab</h2><p data-t="otherTabHelp">Only one tab can be used at a time.</p><button id="useHere" class="main" data-t="useHere">Use it here</button></dialog>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
